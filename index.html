@@ -10,6 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>try { const t = JSON.parse(localStorage.getItem("launcher.prefs") || "{}").theme; if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,9 +20,12 @@
     <h1 id="name">Apps</h1>
     <p id="sub"></p>
   </div>
+  <div class="actions">
+  <button id="theme" type="button"></button>
   <button id="refresh" type="button" aria-label="Check GitHub for changes" title="Check GitHub for changes">
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>
+  </div>
 </header>
 <div class="tools" id="tools" hidden>
   <input id="search" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off">

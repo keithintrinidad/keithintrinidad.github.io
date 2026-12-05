@@ -51,6 +51,10 @@ GitHub topics are lowercase and use hyphens, so `word-processor` shows as "Word 
 | Link           | The repository's **Website** setting if there is one, otherwise `keithintrinidad.github.io/<repo>/` |
 | Updated        | The repository's last push                                                                         |
 
+## Light and dark
+
+The button beside refresh cycles through **Automatic** (follows the device), **Light** and **Dark**. The choice is remembered on each device.
+
 ## Things to know
 
 - Only public repositories can be listed. Add a private one's app under `extra`.

@@ -14,7 +14,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* full or private */ } };
 
-const prefs = Object.assign({ sort: "name", topic: "" }, load(PREFS_KEY, {}));
+const prefs = Object.assign({ sort: "name", topic: "", theme: "auto" }, load(PREFS_KEY, {}));
 let data = load(CACHE_KEY, null);
 let busy = false;
 
@@ -278,6 +278,40 @@ function render() {
     ? `Listed from <a href="https://github.com/${esc(user)}" target="_blank" rel="noopener">github.com/${esc(user)}</a>. ${data?.cfg?.topic ? `Repositories tagged <code>${esc(data.cfg.topic)}</code> appear here, or, if none are tagged, every repository with GitHub Pages.` : ""}`
     : "";
 }
+
+/* ------------------------------------------------------------- theme */
+
+const THEMES = ["auto", "light", "dark"];
+const THEME_LABEL = { auto: "Automatic", light: "Light", dark: "Dark" };
+const THEME_ICON = {
+  auto: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+  light: '<circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  dark: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+};
+const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+
+function applyTheme() {
+  const t = THEMES.includes(prefs.theme) ? prefs.theme : "auto";
+  if (t === "auto") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+  const dark = t === "dark" || (t === "auto" && darkQuery.matches);
+  // One theme-color for the browser bar, matching what's on screen.
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m, i) => (i ? m.remove() : m.removeAttribute("media")));
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#16181c" : "#f6f3ee";
+  const next = THEMES[(THEMES.indexOf(t) + 1) % THEMES.length];
+  const btn = $("#theme");
+  btn.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${THEME_ICON[t]}</svg>`;
+  btn.setAttribute("aria-label", `Theme: ${THEME_LABEL[t]}. Switch to ${THEME_LABEL[next].toLowerCase()}.`);
+  btn.title = `Theme: ${THEME_LABEL[t]}`;
+}
+
+$("#theme").addEventListener("click", () => {
+  prefs.theme = THEMES[(THEMES.indexOf(prefs.theme) + 1) % THEMES.length];
+  keep(PREFS_KEY, prefs);
+  applyTheme();
+});
+darkQuery.addEventListener?.("change", applyTheme);
+applyTheme();
 
 /* ------------------------------------------------------------ events */
 
