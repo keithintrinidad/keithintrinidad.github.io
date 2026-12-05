@@ -4,7 +4,7 @@
 
 "use strict";
 
-const CACHE_KEY = "launcher.cache.v1";
+const CACHE_KEY = "launcher.cache.v2";
 const PREFS_KEY = "launcher.prefs";
 const STALE_MS = 6 * 60 * 60 * 1000; // ask GitHub again after six hours
 const ICON_PX = 128;
@@ -14,7 +14,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* full or private */ } };
 
-const prefs = Object.assign({ sort: "name" }, load(PREFS_KEY, {}));
+const prefs = Object.assign({ sort: "name", topic: "" }, load(PREFS_KEY, {}));
 let data = load(CACHE_KEY, null);
 let busy = false;
 
@@ -146,6 +146,26 @@ async function describe(entry, old) {
   };
 }
 
+// "word-processor" shows as "Word processor"; apps.json can rename any topic.
+function topicName(t) {
+  const names = data?.cfg?.topicNames || {};
+  if (names[t]) return names[t];
+  const s = String(t).replace(/-+/g, " ");
+  return s[0].toUpperCase() + s.slice(1);
+}
+
+function renderTopics(all) {
+  const counts = new Map();
+  for (const a of all) for (const t of a.topics || []) counts.set(t, (counts.get(t) || 0) + 1);
+  if (prefs.topic && !counts.has(prefs.topic)) prefs.topic = "";
+  const bar = $("#topics");
+  bar.hidden = counts.size === 0;
+  if (bar.hidden) return;
+  const chips = [["", "All", all.length], ...[...counts].sort((a, b) => topicName(a[0]).localeCompare(topicName(b[0]))).map(([t, n]) => [t, topicName(t), n])];
+  bar.innerHTML = chips.map(([t, label, n]) =>
+    `<button type="button" class="chip" data-topic="${esc(t)}" aria-pressed="${prefs.topic === t}">${esc(label)} <span class="n">${n}</span></button>`).join("");
+}
+
 function prettyName(repo) {
   const small = new Set(["a", "an", "and", "at", "for", "in", "of", "on", "or", "the", "to"]);
   return String(repo || "App").split(/[-_\s]+/).filter(Boolean)
@@ -167,9 +187,10 @@ async function refresh(force) {
     const entries = pickRepos(repos, cfg).map((r) => ({
       key: "gh:" + r.name.toLowerCase(), repo: r.name, url: pagesURL(r, cfg.user), source: r.html_url,
       repoDescription: r.description || "", updated: r.pushed_at,
+      topics: (r.topics || []).filter((x) => x !== String(cfg.topic || "").toLowerCase()),
     }));
     for (const x of cfg.extra || []) {
-      if (x?.url) entries.push({ key: "x:" + x.url, url: x.url, name: x.name, description: x.description, source: x.source || null, updated: null });
+      if (x?.url) entries.push({ key: "x:" + x.url, url: x.url, name: x.name, description: x.description, source: x.source || null, updated: null, topics: (x.topics || []).map((t) => String(t).toLowerCase()) });
     }
     const before = new Map((data?.apps || []).map((a) => [a.key, a]));
     const apps = await mapLimit(entries, 4, (e) => describe(e, before.get(e.key)));
@@ -230,8 +251,10 @@ function render() {
   $("#tools").hidden = all.length < 6;
   for (const b of document.querySelectorAll(".sort button")) b.setAttribute("aria-pressed", String(b.dataset.sort === prefs.sort));
 
+  renderTopics(all);
   const q = $("#search").value.trim().toLowerCase();
-  let list = all.filter((a) => !q || `${a.name} ${a.description} ${a.repo || ""}`.toLowerCase().includes(q));
+  let list = all.filter((a) => (!prefs.topic || (a.topics || []).includes(prefs.topic)) &&
+    (!q || `${a.name} ${a.description} ${a.repo || ""} ${(a.topics || []).map(topicName).join(" ")}`.toLowerCase().includes(q)));
   list = list.sort(prefs.sort === "recent"
     ? (a, b) => String(b.updated || "").localeCompare(String(a.updated || ""))
     : (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
@@ -240,7 +263,7 @@ function render() {
   const main = $("#apps");
   if (!data) main.innerHTML = Array.from({ length: 4 }, () => '<div class="app ghost" aria-hidden="true"><span class="icon"></span><span class="txt"><span class="bar"></span><span class="bar short"></span></span></div>').join("");
   else if (!all.length) main.innerHTML = `<p class="empty">No apps yet. Turn on GitHub Pages for a repository, or add the topic <code>${esc(data.cfg.topic || "pwa")}</code> to the ones you want listed.</p>`;
-  else if (!list.length) main.innerHTML = `<p class="empty">No apps match “${esc(q)}”.</p>`;
+  else if (!list.length) main.innerHTML = `<p class="empty">No ${prefs.topic ? `${esc(topicName(prefs.topic))} ` : ""}apps match${q ? ` “${esc(q)}”` : ""}.</p>`;
   else main.innerHTML = list.map((a) => `
     <article class="app">
       ${iconHTML(a)}
@@ -260,6 +283,11 @@ function render() {
 
 $("#refresh").addEventListener("click", () => refresh(true));
 $("#search").addEventListener("input", render);
+$("#topics").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  prefs.topic = b.dataset.topic === prefs.topic ? "" : b.dataset.topic;
+  keep(PREFS_KEY, prefs); render();
+});
 document.querySelector(".sort").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   prefs.sort = b.dataset.sort; keep(PREFS_KEY, prefs); render();

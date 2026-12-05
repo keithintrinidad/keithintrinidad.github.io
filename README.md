@@ -19,6 +19,12 @@ By default it lists every public repository that has GitHub Pages turned on, lea
 
 To choose exactly which ones appear, give them the topic **`pwa`**. On each repository's page, click the gear beside **About**, type `pwa` under **Topics**, and save. Once any repository has the topic, only tagged ones are listed.
 
+## Filter by topic
+
+Any other topics on your repositories become filter buttons across the top, such as **Catholic** or **Word processor**. Tap one to show only those apps, or tap it again (or **All**) to show everything. The launcher remembers your choice.
+
+GitHub topics are lowercase and use hyphens, so `word-processor` shows as "Word processor". To show a topic differently, add it to `topicNames` in `apps.json`, for example `"topicNames": { "word-processor": "Word processors" }`. Apps listed under `extra` can have topics too: add `"topics": ["catholic"]`.
+
 `apps.json` fine-tunes it:
 
 ```json
@@ -28,8 +34,9 @@ To choose exactly which ones appear, give them the topic **`pwa`**. On each repo
   "topic": "pwa",
   "include": ["a-repo-to-show-anyway"],
   "exclude": ["a-repo-to-hide"],
+  "topicNames": { "word-processor": "Word processors" },
   "extra": [
-    { "name": "An app hosted elsewhere", "url": "https://example.com/", "description": "Shown as well" }
+    { "name": "An app hosted elsewhere", "url": "https://example.com/", "description": "Shown as well", "topics": ["catholic"] }
   ]
 }
 ```
